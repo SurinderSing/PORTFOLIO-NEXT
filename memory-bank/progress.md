@@ -53,6 +53,7 @@
 - [x] Review follow-up: follow redirects manually in `/api/preview-check` (max 3 hops) and validate each hop before requesting it.
 - [x] Review follow-up: delete duplicate `skills(category_id, name)` rows before creating the unique index; normalize memory-bank files back to LF.
 - [x] Verify with `npx tsc --noEmit`, `npm run lint` and `npm run build` (0 errors).
+- [x] Applied `supabase/schema.sql` to the live Supabase project via Management API and verified trigger, unique skill index, lookup indexes, literal-`'USER'` sign-up, and unchanged row counts (2026-12-13).
 
 ### Phase 27: Hero Section Antigravity Background Scoping & Ambient Motion (100% Completed)
 - [x] Remove global `AntigravityBackground` from website layout (`src/app/(website)/layout.tsx`).
