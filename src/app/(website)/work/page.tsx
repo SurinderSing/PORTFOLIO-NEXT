@@ -4,6 +4,7 @@ import ProjectCard from '@/components/website/pages/work/porject-card';
 import { FadeIn, FadeInItem } from '@/components/animations/fade-in';
 import { ScrollReveal } from '@/components/animations/scroll-reveal';
 import { getSiteSettings, getProjects } from '@/lib/supabase-queries';
+import { SITE_URL } from '@/configs/website';
 import GimmefyImage from '@/assets/images/projects/gimmefy-ai.png';
 import DialmantraImage from '@/assets/images/projects/dialmantra.png';
 import AmotusImage from '@/assets/images/projects/amotus-online.png';
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
     title: 'Projects & Systems Architecture | Surinder Singh Portfolio',
     description:
       'Explore engineering projects, SaaS systems, and micro-frontend architectures built by Surinder Singh using React, Next.js, and TypeScript.',
-    url: 'https://surinder-singh-portfolio.vercel.app/work',
+    url: `${SITE_URL}/work`,
   },
 };
 
@@ -145,13 +146,13 @@ export default async function WorkPage() {
                     '@type': 'ListItem',
                     position: 1,
                     name: 'Home',
-                    item: 'https://surinder-singh-portfolio.vercel.app',
+                    item: SITE_URL,
                   },
                   {
                     '@type': 'ListItem',
                     position: 2,
                     name: 'Projects',
-                    item: 'https://surinder-singh-portfolio.vercel.app/work',
+                    item: `${SITE_URL}/work`,
                   },
                 ],
               },

@@ -1,11 +1,27 @@
 # Memory Bank - Active Context
 
 ## Active Focus
-The current focus is **Phase 27: Hero Section Antigravity Background Scoping (Completed)**.
+The current focus is **Phase 28: Security Hardening, Accessibility, DRY Configuration & Dead-Code Cleanup (Completed)**.
 
 ---
 
 ## Recently Completed
+
+1. **Phase 28: Security Hardening, Accessibility, DRY Configuration & Dead-Code Cleanup:**
+   - **Article XSS Fix (`src/components/website/pages/blog/article-content.tsx`):** Removed entity unescaping and rewrote `formatInlineMarkdown()` to escape all HTML first, then restore only editor-generated inline tags (`u`, `del`, `s`, `strike`, `strong`, `b`, `em`, `i`, `br`). Link/image URLs are restricted to `http(s)`, root-relative, hash or `mailto:`; anything else (e.g. `javascript:`) renders as text. Blocks stored-XSS from member-authored posts.
+   - **Preview SSRF Fix (`src/app/api/preview-check/route.ts`):** Added host validation that rejects loopback, private (10/8, 172.16/12, 192.168/16), link-local (169.254/16), CGNAT, multicast and IPv6 local ranges, blocks cloud metadata hostnames, allows only ports 80/443, DNS-resolves hostnames, and re-validates redirect targets.
+      - **Cursor Listener Fix & Device Gating (`src/components/animations/custom-cursor.tsx`):** Removed `isVisible` from the effect dependency array (listeners re-registered on first pointer move), renamed the enabled flag, and limited the opt-out to true touch devices (`pointer: coarse`).
+   - **Review Follow-Up — Sanitizer Balancing (`src/components/website/pages/blog/article-content.tsx`):** Allowed tags are now tokenized through a stack: `</u>` with no matching open tag is dropped, and unclosed tags are auto-closed, so article markup always reaches the DOM balanced. `sanitizeUrl` additionally rejects control characters, `//host` protocol-relative URLs and entity-encoded quotes.
+   - **Review Follow-Up — Redirect Validation (`src/app/api/preview-check/route.ts`):** `fetchPublicUrl` follows redirects manually (max 3) and runs `isPublicUrl` on every hop **before** the request is made, so an open redirect can no longer reach an internal host (the previous `redirect: 'follow'` did request it and only checked afterwards).
+   - **Review Follow-Up — Idempotent Skill Index (`supabase/schema.sql`):** Duplicate `skills(category_id, name)` rows are deleted (oldest kept) before the unique index is created, so applying the script to a populated database no longer aborts.
+   - **Effects Animate For All Visitors (owner decision):** `custom-cursor.tsx` and `antigravity-background.tsx` no longer check `prefers-reduced-motion`, so the full spring cursor and the 60fps particle loop run for every user. The global `@media (prefers-reduced-motion: reduce)` animation/transition override was removed from `src/styles/globals.css` for consistency.
+   - **Service-Layer Compliance (`src/hooks/use-client-auth.tsx`, `src/services/authApi.ts`):** `AuthProvider` no longer queries Supabase directly. Added `authApi.getProfile`, `authApi.onAuthStateChange` and `authApi.clearProfileCache`; profile caching/deduplication now lives in the service.
+   - **Dead-Code Removal:** Deleted `src/lib/prisma.ts`, `src/types/next-auth.d.ts`, `src/utils/server/node-mailer.ts`, `src/utils/server/check-required.ts`, `src/configs/server/index.ts`, `es-shims/`, the stub `/api/user/sign-up` and `/api/user/validate` routes, and the unused Redux/RTK-Query store (`src/lib/store.ts`, `src/services/userApi.tsx`). Removed `@reduxjs/toolkit` and `react-redux` from `package.json`/lockfiles and simplified `src/app/provider.tsx` to render only `AuthProvider`.
+   - **Single Source of Truth for URLs (`src/configs/website/index.ts`):** Added `SITE_URL` (backed by `NEXT_PUBLIC_SITE_URL`) and replaced hardcoded production-domain literals across layouts, pages, JSON-LD, sitemap, robots, social images and auth redirects.
+   - **Config Hygiene:** Added `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` to `.env.example` and removed a redundant Supabase image hostname from `next.config.mjs` (covered by `**.supabase.co`).
+   - **Schema Corrections (`supabase/schema.sql`):** Sign-up trigger now always assigns `USER` (client metadata can no longer self-promote); added `on_profile_privilege_escalation` before-update trigger blocking role/status changes by non-admins; removed duplicated `blog_posts`/`stories`/`comments` definition blocks (kept a single section 12 for `post_likes`/`comment_reactions`); added a unique `skills(category_id, name)` index so the skill seed is truly idempotent; added lookup indexes for feed, timeline, comment and reaction queries.
+   - **Docs Sync:** Updated README, AGENTS.md workspace layout, PRD-independent specs (`docs/TRD.md`, `docs/APP_FLOW.md`, `docs/BACKEND_SCHEMA.md`), `PORTFOLIO_GRAPH.md`, and memory bank.
+   - **Verification:** `npx tsc --noEmit`, `npm run lint` and `npm run build` completed with zero errors.
 
 1. **Hero Section Antigravity Background Scoping & Continuous Ambient Motion:**
    - **Compact Localized Cursor Repulsion Radius (`src/components/animations/antigravity-background.tsx`):** Decreased the interactive antigravity field radius by an additional 50% (baseline `95px`, dynamically bounded between `75px–105px` via `Math.max(75, Math.min(width * 0.08, 105))`), producing a focused, tight micro-ripple around the cursor without affecting surrounding particles. Proximity buffer reduced to `20px`.

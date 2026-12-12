@@ -12,12 +12,13 @@ import RouteLoader from '@/components/ui/route-loader';
 import CustomCursor from '@/components/animations/custom-cursor';
 import Providers from '../provider';
 import { getSiteSettings, getSocialLinks } from '@/lib/supabase-queries';
+import { SITE_URL } from '@/configs/website';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Analytics } from '@vercel/analytics/next';
 
-// WARNING: Update all occurrences of the base URL in layout.tsx, sitemap.ts, and robots.ts whenever the production deployment domain changes!
+// The production domain is configured once via NEXT_PUBLIC_SITE_URL.
 export const metadata: Metadata = {
-  metadataBase: new URL('https://surinder-singh-portfolio.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Surinder Singh | Frontend Developer Portfolio',
     template: '%s | Surinder Singh',
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
   authors: [
     {
       name: 'Surinder Singh',
-      url: 'https://surinder-singh-portfolio.vercel.app',
+      url: SITE_URL,
     },
   ],
   creator: 'Surinder Singh',
@@ -79,7 +80,7 @@ export const metadata: Metadata = {
       'Explore projects, engineering experience, and technical articles by Surinder Singh, a Frontend Engineer building scalable web systems.',
     type: 'website',
     locale: 'en_US',
-    url: 'https://surinder-singh-portfolio.vercel.app',
+    url: SITE_URL,
     siteName: 'Surinder Singh Portfolio',
   },
   twitter: {
@@ -126,8 +127,8 @@ export default async function RootLayout({
     '@graph': [
       {
         '@type': 'WebSite',
-        '@id': 'https://surinder-singh-portfolio.vercel.app/#website',
-        url: 'https://surinder-singh-portfolio.vercel.app',
+        '@id': `${SITE_URL}/#website`,
+        url: SITE_URL,
         name: 'Surinder Singh | Portfolio',
         alternateName: [
           'Surinder Singh Portfolio',
@@ -137,31 +138,29 @@ export default async function RootLayout({
         description:
           'Official portfolio of Surinder Singh, Senior Frontend Developer and Web Architect.',
         publisher: {
-          '@id': 'https://surinder-singh-portfolio.vercel.app/#person',
+          '@id': `${SITE_URL}/#person`,
         },
         inLanguage: 'en-US',
       },
       {
         '@type': 'ProfilePage',
-        '@id': 'https://surinder-singh-portfolio.vercel.app/#profilepage',
-        url: 'https://surinder-singh-portfolio.vercel.app',
+        '@id': `${SITE_URL}/#profilepage`,
+        url: SITE_URL,
         name: 'Surinder Singh - Frontend Developer Profile & Portfolio',
         isPartOf: {
-          '@id': 'https://surinder-singh-portfolio.vercel.app/#website',
+          '@id': `${SITE_URL}/#website`,
         },
         mainEntity: {
-          '@id': 'https://surinder-singh-portfolio.vercel.app/#person',
+          '@id': `${SITE_URL}/#person`,
         },
       },
       {
         '@type': 'Person',
-        '@id': 'https://surinder-singh-portfolio.vercel.app/#person',
+        '@id': `${SITE_URL}/#person`,
         name: settings.owner_name || 'Surinder Singh',
         alternateName: 'Surinder Singh',
-        url: 'https://surinder-singh-portfolio.vercel.app',
-        image:
-          settings.profile_photo_url ||
-          'https://surinder-singh-portfolio.vercel.app/favicon.png',
+        url: SITE_URL,
+        image: settings.profile_photo_url || `${SITE_URL}/favicon.png`,
         jobTitle: settings.owner_title || 'Frontend Developer',
         worksFor: {
           '@type': 'Organization',

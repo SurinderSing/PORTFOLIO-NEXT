@@ -8,10 +8,11 @@ import { ThemeProvider } from '@/components/utils/theme-provider';
 import ToggleDarkModeBtn from '@/components/website/toggle-dark-mode-btn';
 import Link from 'next/link';
 import { Terminal } from 'lucide-react';
+import { SITE_URL } from '@/configs/website';
 import Providers from '../provider';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://surinder-singh-portfolio.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: 'Portfolio Admin | Authentication',
   description: 'Secure admin authentication for portfolio management',
   robots: {

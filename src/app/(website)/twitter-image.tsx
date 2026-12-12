@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { SITE_URL } from '@/configs/website';
 
 export const runtime = 'edge';
 
@@ -102,9 +103,7 @@ export default async function Image() {
           }}
         >
           <div>Delhi, India • High Performance SaaS</div>
-          <div style={{ color: '#38bdf8' }}>
-            https://surinder-singh-portfolio.vercel.app
-          </div>
+          <div style={{ color: '#38bdf8' }}>{SITE_URL}</div>
         </div>
       </div>
     ),

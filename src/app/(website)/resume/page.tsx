@@ -10,6 +10,7 @@ import {
   getExperiences,
   getSkillsByCategory,
 } from '@/lib/supabase-queries';
+import { SITE_URL } from '@/configs/website';
 import { formatExperiencesToTimeline } from '@/lib/experience-formatter';
 import { Download, Code2, Sparkles } from 'lucide-react';
 import ProfileImg from '@/assets/images/profile-photos/surinder_profile_photo.png';
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     title: 'Resume & Experience | Surinder Singh Portfolio',
     description:
       'Download and explore the technical resume of Surinder Singh. 4+ years of frontend engineering experience in React, Next.js, Micro-Frontends, and AI web apps.',
-    url: 'https://surinder-singh-portfolio.vercel.app/resume',
+    url: `${SITE_URL}/resume`,
   },
 };
 
@@ -175,13 +176,13 @@ export default async function ResumePage() {
                 '@type': 'ListItem',
                 position: 1,
                 name: 'Home',
-                item: 'https://surinder-singh-portfolio.vercel.app',
+                item: SITE_URL,
               },
               {
                 '@type': 'ListItem',
                 position: 2,
                 name: 'Resume',
-                item: 'https://surinder-singh-portfolio.vercel.app/resume',
+                item: `${SITE_URL}/resume`,
               },
             ],
           }),

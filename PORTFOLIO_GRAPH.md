@@ -9,7 +9,7 @@ The Memory Bank preserves the project's living context, active sprint states, an
 - [[memory-bank/projectbrief|Project Brief]] — Core mission, scope, and explicit non-goals (no unit tests, no CI/CD).
 - [[memory-bank/productContext|Product Context]] — User experience goals, target personas, and core interfaces.
 - [[memory-bank/systemPatterns|System Patterns]] — RSC architecture, Server Action mutation patterns, icon resolvers.
-- [[memory-bank/techContext|Tech Context]] — Dependencies (Next.js 14, Supabase SSR, Redux Toolkit, Framer Motion, Tailwind).
+- [[memory-bank/techContext|Tech Context]] — Dependencies (Next.js 14, Supabase SSR, Framer Motion, Tailwind).
 - [[memory-bank/activeContext|Active Context]] — Current sprint focus, active developments, and immediate roadmap.
 - [[memory-bank/progress|Progress Tracker]] — Completed features, verified deliverables, and backlog tasks.
 

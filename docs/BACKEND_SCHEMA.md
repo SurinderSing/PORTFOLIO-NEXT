@@ -10,9 +10,10 @@ All database initialization, RLS policies, triggers, and seed scripts are mainta
 
 ### 1. `public.profiles` & Auth Triggers
 Stores user profile information synced with `auth.users`.
-- **Insert Trigger (`on_auth_user_created`):** When a user registers in `auth.users`, a corresponding `public.profiles` record is automatically created.
+- **Insert Trigger (`on_auth_user_created`):** When a user registers in `auth.users`, a corresponding `public.profiles` record is automatically created. The role is always set to `USER`; client-supplied metadata is never trusted for roles.
 - **Delete Cascade (`on delete cascade`):** When a user is deleted from `auth.users`, their `public.profiles` record and associated posts/comments are automatically deleted.
 - **Reverse Delete Trigger (`on_profile_deleted`):** When a profile is deleted from `public.profiles`, the corresponding user in `auth.users` is automatically deleted via a `security definer` function.
+- **Privilege Guard (`on_profile_privilege_escalation`):** A `before update` trigger rejects `role` or `status` changes unless the caller is an admin or the service role, preventing self-promotion through a direct profile update.
 
 ```sql
 create table public.profiles (
@@ -169,7 +170,7 @@ create table public.projects (
 );
 ```
 
-### 9. Future Multi-User Tables: `blog_posts`, `stories`, `comments`
+### 9. Multi-User Tables: `blog_posts`, `stories`, `comments`
 ```sql
 create table public.blog_posts (
   id uuid default gen_random_uuid() primary key,
@@ -180,7 +181,7 @@ create table public.blog_posts (
   excerpt text,
   cover_image_url text,
   tags text[] default '{}',
-  status text default 'DRAFT' check (status in ('DRAFT', 'PUBLISHED', 'ARCHIVED')),
+  status text default 'DRAFT' check (status in ('DRAFT', 'PUBLISHED', 'ARCHIVED', 'PENDING_REVIEW')),
   published_at timestamp with time zone,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) null
@@ -213,17 +214,47 @@ create table public.comments (
 );
 ```
 
+### 10. Blog Engagement Tables: `post_likes`, `comment_reactions`
+```sql
+create table public.post_likes (
+  id uuid default gen_random_uuid() primary key,
+  post_id uuid references public.blog_posts(id) on delete cascade not null,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  unique(post_id, user_id)
+);
+
+create table public.comment_reactions (
+  id uuid default gen_random_uuid() primary key,
+  comment_id uuid references public.comments(id) on delete cascade not null,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  type text check (type in ('like', 'dislike')) not null,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  unique(comment_id, user_id)
+);
+```
+
+### 11. Lookup Indexes
+Foreign keys used by feeds, timelines and engagement counters are indexed to avoid sequential scans:
+- `skills(category_id)`, `experiences(type)`
+- `blog_posts(status, published_at desc)`, `blog_posts(author_id)`
+- `comments(post_id)`, `comments(story_id)`
+- `post_likes(post_id)`, `post_likes(user_id)`
+- `comment_reactions(comment_id)`, `comment_reactions(user_id)`
+- Unique index `skills(category_id, name)` keeps the seed script idempotent. The script first deletes any pre-existing duplicate rows (keeping the oldest `id`) so the index can be created on an already-populated database.
+
 ---
 
 ## Row Level Security (RLS) Policies
 
-- **Public Read Access:** All portfolio tables (`site_settings`, `contacts`, `social_links`, `about_cards`, `skill_categories`, `skills`, `experiences`, `projects`, `profiles`, published `blog_posts`, published `stories`, `comments`) permit public `SELECT`.
+- **Public Read Access:** All portfolio tables (`site_settings`, `contacts`, `social_links`, `about_cards`, `skill_categories`, `skills`, `experiences`, `projects`, `profiles`, published `blog_posts`, published `stories`, `comments`, `post_likes`, `comment_reactions`) permit public `SELECT`.
 - **Admin Write Access:** Mutations on core portfolio configuration tables are restricted to authenticated users with `profiles.role = 'ADMIN'`.
-- **Author & Commenter Access:** Authenticated users can author and manage their own blog posts, stories, and comments.
+- **Author & Commenter Access:** Authenticated users can author and manage their own blog posts, stories, comments, likes and comment reactions.
+- **Profile Guard:** Non-admins cannot change their own `role` or `status` (enforced by trigger, not only RLS).
 
 ---
 
-## 11. Supabase Storage Architecture
+## 12. Supabase Storage Architecture
 
 ### Bucket Configuration: `media`
 - **Bucket ID:** `media`

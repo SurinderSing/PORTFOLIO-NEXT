@@ -7,7 +7,8 @@ export default function CustomCursor() {
   const [isVisible, setIsVisible] = useState(false);
   const [isPointer, setIsPointer] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
-  const [isTouchDevice, setIsTouchDevice] = useState(true);
+  // Disabled by default so SSR and the first client paint match.
+  const [isEnabled, setIsEnabled] = useState(false);
 
   // Position motion values
   const mouseX = useMotionValue(-100);
@@ -19,24 +20,18 @@ export default function CustomCursor() {
   const smoothY = useSpring(mouseY, springConfig);
 
   useEffect(() => {
-    // Check if device has touch capability (mobile/tablet)
-    const hasTouch =
-      window.matchMedia('(pointer: coarse)').matches ||
-      'ontouchstart' in window ||
-      navigator.maxTouchPoints > 0;
+    // Skip touch devices (mobile/tablet). A custom cursor is pointless there.
+    const hasTouch = window.matchMedia('(pointer: coarse)').matches;
 
-    if (hasTouch) {
-      setIsTouchDevice(true);
-      return;
-    }
+    if (hasTouch) return;
 
-    setIsTouchDevice(false);
+    setIsEnabled(true);
     document.body.classList.add('custom-cursor-none');
 
     const handleMouseMove = (e: MouseEvent) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
-      if (!isVisible) setIsVisible(true);
+      setIsVisible(true);
 
       const target = e.target as HTMLElement | null;
       if (!target) {
@@ -81,9 +76,9 @@ export default function CustomCursor() {
         handleMouseEnter
       );
     };
-  }, [isVisible, mouseX, mouseY]);
+  }, [mouseX, mouseY]);
 
-  if (isTouchDevice) return null;
+  if (!isEnabled) return null;
 
   return (
     <div

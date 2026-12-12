@@ -66,9 +66,9 @@ To maintain project integrity, follow this three-tier ruleset:
     - `ui/`: shadcn/ui components (buttons, badges, dropdowns, scroll-area).
     - `animations/`: Framer Motion wrapper components (`fade-in.tsx`, `scroll-reveal.tsx`, `animated-divider.tsx`).
     - `website/`: Common elements like menu-btn, logo-heading, toggle-dark-mode-btn.
-  - `configs/`: Centralized site settings for server and client.
+  - `configs/`: Centralized site configuration (canonical `SITE_URL` for metadata, sitemap, robots and auth redirects).
   - `features/`: Complex page features (header, navbar, profile side section).
-  - `lib/`: Data queries layer (`supabase-queries.ts`), Server Actions (`admin-actions.ts`), Redux store, and utility functions.
+  - `lib/`: Data queries layer (`supabase-queries.ts`), Server Actions (`admin-actions.ts`), and utility functions.
   - `styles/`: Fonts, global CSS, and main styles.
   - `types/`: Database models (`database.ts`) and TypeScript declarations.
   - `utils/`: Supabase client wrappers (`server.ts` for auth, `server-anon.ts` for public queries, `client.ts` for browser) and icon resolver (`icon-resolver.tsx`).

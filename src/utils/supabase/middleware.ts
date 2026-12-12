@@ -28,8 +28,7 @@ export async function updateSession(
     pathname.startsWith('/sign-in') ||
     pathname.startsWith('/sign-up') ||
     pathname.startsWith('/verification-success') ||
-    pathname.startsWith('/api/auth') ||
-    pathname.startsWith('/api/user');
+    pathname.startsWith('/api/auth');
 
   if (!isAuthRoute) {
     return supabaseResponse;

@@ -13,10 +13,11 @@ import AdminSidebar, { AdminMobileNav } from '@/components/admin/admin-sidebar';
 import { ExternalLink, LogOut, Lock, ArrowLeft, Terminal } from 'lucide-react';
 import Providers from '../provider';
 import { createClient } from '@/utils/supabase/server';
+import { SITE_URL } from '@/configs/website';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://surinder-singh-portfolio.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: 'Admin Control Center | Surinder Singh Portfolio',
   description:
     'Administrative dashboard for managing portfolio data, settings, skills, experiences, and projects.',

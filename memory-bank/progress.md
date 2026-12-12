@@ -31,10 +31,28 @@
 - [x] Phase 24: SEO Optimization & #1 Google Ranking Infrastructure
 - [x] Phase 25: Core Web Vitals & Runtime Performance Optimization
 - [x] Phase 26: Blog Feed Numbered Pagination & Feed UX
+- [x] Phase 27: Hero Section Antigravity Background Scoping & Ambient Motion
+- [x] Phase 28: Security Hardening, Accessibility, DRY Configuration & Dead-Code Cleanup
 
 ---
 
 ## Detailed Task Checklist
+
+### Phase 28: Security Hardening, Accessibility, DRY Configuration & Dead-Code Cleanup (100% Completed)
+- [x] Escape article HTML before inline markdown formatting and allow only editor-generated tags with safe URL schemes (`article-content.tsx`).
+- [x] Block loopback/private/link-local/metadata/non-web-port targets (including redirects) in `/api/preview-check`.
+- [x] Fix `CustomCursor` listener re-registration and keep it enabled on mouse devices; only true touch devices (`pointer: coarse`) skip it.
+- [x] Owner decision: the cursor and antigravity effects animate for every visitor — no `prefers-reduced-motion` opt-out in the JS components, and the global CSS reduced-motion override was removed from `src/styles/globals.css`.
+- [x] Move profile fetching and auth subscriptions from `use-client-auth` into `authApi` (no client-side DB queries in UI hooks).
+- [x] Delete dead files, stub `/api/user/*` routes, Redux store and RTK-Query service; drop `@reduxjs/toolkit` and `react-redux`.
+- [x] Centralize the canonical domain in `src/configs/website` (`SITE_URL`) and replace hardcoded URLs everywhere.
+- [x] Add `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` to `.env.example`; remove redundant Supabase image host from `next.config.mjs`.
+- [x] Correct `supabase/schema.sql`: role-escalation guard trigger, trusted sign-up role, duplicate block removal, idempotent skill seed, lookup indexes.
+- [x] Sync README, AGENTS.md, `docs/*`, `PORTFOLIO_GRAPH.md` and memory bank.
+- [x] Review follow-up: balance allow-listed inline tags (drop stray closers, auto-close unclosed) and reject protocol-relative/control-character/entity-quote URLs in `article-content.tsx`.
+- [x] Review follow-up: follow redirects manually in `/api/preview-check` (max 3 hops) and validate each hop before requesting it.
+- [x] Review follow-up: delete duplicate `skills(category_id, name)` rows before creating the unique index; normalize memory-bank files back to LF.
+- [x] Verify with `npx tsc --noEmit`, `npm run lint` and `npm run build` (0 errors).
 
 ### Phase 27: Hero Section Antigravity Background Scoping & Ambient Motion (100% Completed)
 - [x] Remove global `AntigravityBackground` from website layout (`src/app/(website)/layout.tsx`).
