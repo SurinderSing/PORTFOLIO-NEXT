@@ -11,11 +11,9 @@ import {
   Loader2,
 } from 'lucide-react';
 import ArticleContent from '@/components/website/pages/blog/article-content';
-import {
-  validateImageUrl,
-  SUPPORTED_IMAGE_PROVIDERS,
-} from '@/utils/image-providers';
+import { useCoverImage } from '@/hooks/use-cover-image';
 
+import CoverImageField from './cover-image-field';
 import RichTextEditor from './rich-text-editor';
 
 // ============================================================================
@@ -69,7 +67,15 @@ export default function BlogPostForm({
     initialData || EMPTY_FORM_DATA
   );
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
-  const [imageError, setImageError] = useState<string | null>(null);
+
+  const setCoverImageUrl = useCallback((url: string) => {
+    setFormData((prev) => ({ ...prev, cover_image_url: url }));
+  }, []);
+
+  const coverImage = useCoverImage(
+    initialData?.cover_image_url ?? '',
+    setCoverImageUrl
+  );
 
   // Auto-generate slug from title (only when creating & slug is empty)
   const handleTitleChange = useCallback(
@@ -89,28 +95,11 @@ export default function BlogPostForm({
     [mode]
   );
 
-  // Validate image URL on change
-  const handleImageUrlChange = useCallback((url: string) => {
-    setFormData((prev) => ({ ...prev, cover_image_url: url }));
-    if (url.trim()) {
-      const result = validateImageUrl(url);
-      setImageError(result.valid ? null : result.error || null);
-    } else {
-      setImageError(null);
-    }
-  }, []);
-
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validate image URL before submit
-    if (formData.cover_image_url.trim()) {
-      const result = validateImageUrl(formData.cover_image_url);
-      if (!result.valid) {
-        setImageError(result.error || 'Invalid image URL');
-        return;
-      }
-    }
+    // Cover image is checked on blur and again here
+    if (!coverImage.validate()) return;
 
     await onSubmit(formData);
   };
@@ -227,43 +216,13 @@ export default function BlogPostForm({
 
           {/* Cover Image URL & Status */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1.5 md:col-span-2">
-              <label className="text-xs font-bold text-muted-foreground">
-                Cover Image URL
-              </label>
-              <input
-                type="url"
-                value={formData.cover_image_url}
-                onChange={(e) => handleImageUrlChange(e.target.value)}
-                placeholder="https://images.unsplash.com/photo-..."
-                className={`w-full rounded-lg border bg-card/80 px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary ${
-                  imageError
-                    ? 'border-red-500/60 focus:ring-red-500'
-                    : 'border-border'
-                }`}
-              />
-              {imageError && (
-                <div className="flex items-start gap-1.5 text-[11px] text-red-500">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  <div>
-                    <p>{imageError}</p>
-                    <p className="text-muted-foreground mt-1">
-                      Supported providers:{' '}
-                      {SUPPORTED_IMAGE_PROVIDERS.map((p) => p.name).join(', ')}
-                    </p>
-                  </div>
-                </div>
-              )}
-              {!imageError && !formData.cover_image_url && (
-                <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Info className="h-3 w-3" />
-                  <span>
-                    Supported:{' '}
-                    {SUPPORTED_IMAGE_PROVIDERS.map((p) => p.name).join(', ')}
-                  </span>
-                </p>
-              )}
-            </div>
+            <CoverImageField
+              className="md:col-span-2"
+              value={formData.cover_image_url}
+              error={coverImage.error}
+              onChange={coverImage.handleChange}
+              onBlur={coverImage.handleBlur}
+            />
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-muted-foreground">
@@ -404,7 +363,7 @@ export default function BlogPostForm({
         </button>
         <button
           type="submit"
-          disabled={loading || !!imageError}
+          disabled={loading || !!coverImage.error}
           className="rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 active:opacity-80 transition-all duration-150 disabled:opacity-50 shadow-xs flex items-center justify-center gap-2 shrink-0 min-h-[42px] select-none transform-gpu"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}

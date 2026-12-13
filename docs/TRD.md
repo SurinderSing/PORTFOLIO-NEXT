@@ -27,7 +27,6 @@ graph TD
 | **Tailwind CSS** | Styling System | `^3.4.1` |
 | **shadcn/ui** | Component Library | New-York Style |
 | **Framer Motion** | Micro-Animations | `^12.35.0` |
-| **Redux Toolkit** | Client State & Store | `^2.8.2` |
 | **Supabase Client**| Database & Auth Client | `^2.111.0` |
 | **Supabase SSR** | Server-Side Auth Cookies | `^0.12.4` |
 | **Formspree React**| Contact Form Processing | `^3.0.0` |
@@ -39,14 +38,19 @@ The project is optimized for deployment on the **Vercel Platform** connected to 
 - `NEXT_PUBLIC_SUPABASE_URL`: Root Endpoint of the Supabase project.
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Public anonymous API key for client requests.
 - `SUPABASE_SERVICE_ROLE_KEY`: (Optional) Service role key for administrative tasks.
-- `NEXT_PUBLIC_BASE_URL`: Root path of the application (e.g. for canonical links and auth callbacks).
+- `NEXT_PUBLIC_SITE_URL`: Canonical production origin, used by metadata, sitemap, robots, social images and auth redirects (`src/configs/website`).
+- `NEXT_PUBLIC_BASE_URL`: Local/application host (e.g. `http://localhost:3000`).
+- `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`: (Optional) Google Search Console verification token.
 - `NEXT_PUBLIC_FORMSPREE_FORM_ID`: Formspree form ID for contact submissions.
 
 ## Security Controls
 - **Authentication:** Managed by Supabase Auth with secure email verification callbacks.
 - **Session Strategy:** Persistent cookie-based authentication handled via `@supabase/ssr`.
-- **Role-Based Access Control (RBAC):** Access to `/admin/*` is restricted by middleware and Server Actions verifying `profiles.role = 'ADMIN'`.
-- **Row Level Security (RLS):** Enabled on all 11 PostgreSQL tables (`profiles`, `site_settings`, `contacts`, `social_links`, `about_cards`, `skill_categories`, `skills`, `experiences`, `projects`, `blog_posts`, `stories`, `comments`).
+- **Role-Based Access Control (RBAC):** Access to `/admin/*` is restricted by middleware and Server Actions verifying `profiles.role = 'ADMIN'`. A `before update` trigger on `profiles` blocks role/status changes by non-admins, and the sign-up trigger always assigns `USER` regardless of client metadata.
+- **Content Safety:** Article markdown is HTML-escaped before rendering, with only editor-generated inline tags (`u`, `del`, `s`, `strong`, `em`, `br`) allowed. Allowed tags are balanced while tokenizing — stray closing tags are dropped and unclosed tags are auto-closed — so a single block can never leak or break out of its markup. Link/image URLs are restricted to `http(s)`, single-slash root-relative paths, hash and `mailto:` targets; protocol-relative (`//host`), control-character and entity-encoded-quote URLs are rejected.
+- **Preview Fetching:** `/api/preview-check` only fetches public `http(s)` hosts on ports 80/443, rejecting loopback, private, link-local, metadata and non-standard-port targets. Redirects are handled manually (max 3 hops) and each hop's host is validated **before** it is requested.
+- **Residual Risk (SSRF):** the validation hostname is DNS-resolved, then `fetch` resolves it again, so a fast-TTL DNS-rebinding attacker could race the two lookups. Accepted for this portfolio-scale endpoint; pinning the connection to the validated IP would close it fully.
+- **Row Level Security (RLS):** Enabled on all 14 PostgreSQL tables (`profiles`, `site_settings`, `contacts`, `social_links`, `about_cards`, `skill_categories`, `skills`, `experiences`, `projects`, `blog_posts`, `stories`, `comments`, `post_likes`, `comment_reactions`).
 
 - **Batch State Sync:** Dropping items automatically recalculates `sort_order` (1-based index) and calls dedicated Server Actions (`reorderExperiencesAction`, `reorderProjectsAction`, `reorderSkillCategoriesAction`, `reorderSkillsAction`, `reorderAboutCardsAction`, `reorderContactsAction`, `reorderSocialLinksAction`) with granular RBAC validation and automated ISR cache revalidation.
 

@@ -13,6 +13,5 @@ export const config = {
     '/sign-up',
     '/verification-success',
     '/api/auth/:path*',
-    '/api/user/:path*',
   ],
 };

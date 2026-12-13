@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useSafeReducedMotion } from '@/hooks/use-entrance-offset';
 
 let hasHydrated = false;
 
@@ -9,7 +10,7 @@ export const AnimatedDivider: React.FC<{
   className?: string;
   delay?: number;
 }> = ({ className = '', delay = 0 }) => {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useSafeReducedMotion();
   const isInitialLoad = useRef(!hasHydrated);
 
   useEffect(() => {

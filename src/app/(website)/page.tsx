@@ -13,6 +13,7 @@ import SkillsGrid from '@/components/website/pages/home/skills-grid';
 import ExperiencePreview from '@/components/website/pages/home/experience-preview';
 import FeaturedWork from '@/components/website/pages/home/featured-work';
 import ContactTeaser from '@/components/website/pages/home/contact-teaser';
+import { SITE_URL } from '@/configs/website';
 
 export const metadata: Metadata = {
   title: 'Surinder Singh | Frontend Developer Portfolio',
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     title: 'Surinder Singh | Frontend Developer Portfolio',
     description:
       'Official portfolio of Surinder Singh, a Senior Frontend Developer specializing in React, Next.js, TypeScript, Micro-Frontends, and building high-performance scalable web systems.',
-    url: 'https://surinder-singh-portfolio.vercel.app',
+    url: SITE_URL,
   },
 };
 

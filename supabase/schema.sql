@@ -29,6 +29,29 @@ drop policy if exists "Users can update their own profile." on public.profiles;
 create policy "Users can update their own profile." on public.profiles
   for update using (auth.uid() = id);
 
+-- Only admins (or the service role) may change a profile's role or status.
+-- Without this guard any authenticated user could promote themselves to ADMIN
+-- with a direct PostgREST update on their own row.
+create or replace function public.prevent_profile_privilege_escalation()
+returns trigger as $$
+begin
+  if new.role is distinct from old.role or new.status is distinct from old.status then
+    if auth.role() <> 'service_role' and not exists (
+      select 1 from public.profiles
+      where profiles.id = auth.uid() and profiles.role = 'ADMIN'
+    ) then
+      raise exception 'Only admins can change profile role or status';
+    end if;
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists on_profile_privilege_escalation on public.profiles;
+create trigger on_profile_privilege_escalation
+  before update on public.profiles
+  for each row execute procedure public.prevent_profile_privilege_escalation();
+
 -- Trigger function to handle new auth users
 create or replace function public.handle_new_user()
 returns trigger as $$
@@ -40,7 +63,8 @@ begin
     new.raw_user_meta_data->>'firstName',
     new.raw_user_meta_data->>'lastName',
     new.phone,
-    coalesce(new.raw_user_meta_data->>'role', 'USER'),
+    -- Never trust client metadata for role: prevents self-promotion at sign-up.
+    'USER',
     'ACTIVE'
   )
   on conflict (id) do update set
@@ -562,6 +586,18 @@ insert into public.skill_categories (id, name, sort_order) values
 (6, 'AI & Developer Tools', 6)
 on conflict (id) do nothing;
 
+-- Unique skill names per category make the seed below safe to re-run.
+-- Existing databases may already hold duplicates, which would make the index
+-- creation fail, so collapse them (keeping the oldest row) first.
+delete from public.skills dup
+using public.skills keep
+where dup.category_id = keep.category_id
+  and dup.name = keep.name
+  and dup.id > keep.id;
+
+create unique index if not exists skills_category_id_name_key
+  on public.skills (category_id, name);
+
 insert into public.skills (category_id, name, sort_order) values
 (1, 'React', 1), (1, 'Next.js', 2), (1, 'TypeScript', 3), (1, 'JavaScript', 4), (1, 'Redux Toolkit', 5), (1, 'Redux', 6), (1, 'Frontend Architecture', 7), (1, 'State Management', 8), (1, 'Micro-Frontend (Module Federation)', 9), (1, 'HTML5', 10), (1, 'CSS3', 11), (1, 'Tailwind CSS', 12),
 (2, 'Git', 1), (2, 'GitHub', 2), (2, 'Jenkins', 3), (2, 'CI/CD Pipelines', 4), (2, 'Webpack', 5), (2, 'Vite', 6), (2, 'Docker', 7), (2, 'Nginx', 8), (2, 'ESLint', 9),
@@ -569,7 +605,7 @@ insert into public.skills (category_id, name, sort_order) values
 (4, 'Node.js', 1), (4, 'Express.js', 2), (4, 'REST APIs', 3), (4, 'API Integration', 4), (4, 'MongoDB', 5), (4, 'SQL', 6), (4, 'WebSockets', 7), (4, 'Server-Sent Events (SSE)', 8),
 (5, 'Unit Testing', 1), (5, 'Lighthouse', 2), (5, 'Core Web Vitals', 3), (5, 'Performance Optimization', 4),
 (6, 'Cursor', 1), (6, 'AI-Assisted Development', 2), (6, 'Agentic Coding', 3), (6, 'Prompt Engineering', 4)
-on conflict (id) do nothing;
+on conflict (category_id, name) do nothing;
 
 -- Seed Experiences (WORK)
 insert into public.experiences (id, date_range, title, place, type, sort_order, description, technologies) values
@@ -664,102 +700,8 @@ create policy "Admins can delete media" on storage.objects
   );
 
 -- ==============================================================================
--- 12. Blog Posts, Stories, Comments, and Reactions Tables
+-- 12. Blog Engagement Tables (Post Likes & Comment Reactions)
 -- ==============================================================================
-
--- Blog Posts Table
-create table if not exists public.blog_posts (
-  id uuid default gen_random_uuid() primary key,
-  author_id uuid references public.profiles(id) on delete cascade not null,
-  title text not null,
-  slug text not null unique,
-  content text not null,
-  excerpt text,
-  cover_image_url text,
-  tags text[] default '{}',
-  status text not null default 'DRAFT' check (status in ('DRAFT', 'PUBLISHED', 'ARCHIVED', 'PENDING_REVIEW')),
-  published_at timestamp with time zone,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
-alter table public.blog_posts enable row level security;
-
-drop policy if exists "Published blog posts are viewable by everyone." on public.blog_posts;
-create policy "Published blog posts are viewable by everyone." on public.blog_posts
-  for select using (
-    status = 'PUBLISHED' or
-    auth.uid() = author_id or
-    exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.role = 'ADMIN')
-  );
-
-drop policy if exists "Authenticated users can create blog posts." on public.blog_posts;
-create policy "Authenticated users can create blog posts." on public.blog_posts
-  for insert with check (auth.uid() = author_id);
-
-drop policy if exists "Authors or admins can update blog posts." on public.blog_posts;
-create policy "Authors or admins can update blog posts." on public.blog_posts
-  for update using (
-    auth.uid() = author_id or
-    exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.role = 'ADMIN')
-  );
-
-drop policy if exists "Authors or admins can delete blog posts." on public.blog_posts;
-create policy "Authors or admins can delete blog posts." on public.blog_posts
-  for delete using (
-    auth.uid() = author_id or
-    exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.role = 'ADMIN')
-  );
-
--- Stories Table
-create table if not exists public.stories (
-  id uuid default gen_random_uuid() primary key,
-  author_id uuid references public.profiles(id) on delete cascade not null,
-  title text not null,
-  content text not null,
-  cover_image_url text,
-  status text not null default 'PUBLISHED' check (status in ('DRAFT', 'PUBLISHED', 'ARCHIVED')),
-  published_at timestamp with time zone,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
-alter table public.stories enable row level security;
-
--- Comments Table
-create table if not exists public.comments (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references public.profiles(id) on delete cascade not null,
-  post_id uuid references public.blog_posts(id) on delete cascade,
-  story_id uuid references public.stories(id) on delete cascade,
-  content text not null,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
-alter table public.comments enable row level security;
-
-drop policy if exists "Comments are viewable by everyone." on public.comments;
-create policy "Comments are viewable by everyone." on public.comments
-  for select using (true);
-
-drop policy if exists "Authenticated users can create comments." on public.comments;
-create policy "Authenticated users can create comments." on public.comments
-  for insert with check (auth.uid() = user_id);
-
-drop policy if exists "Authors or admins can update comments." on public.comments;
-create policy "Authors or admins can update comments." on public.comments
-  for update using (
-    auth.uid() = user_id or
-    exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.role = 'ADMIN')
-  );
-
-drop policy if exists "Authors or admins can delete comments." on public.comments;
-create policy "Authors or admins can delete comments." on public.comments
-  for delete using (
-    auth.uid() = user_id or
-    exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.role = 'ADMIN')
-  );
 
 -- Post Likes Table
 create table if not exists public.post_likes (
@@ -811,5 +753,39 @@ create policy "Users can update their own comment reactions." on public.comment_
 drop policy if exists "Users can delete their own comment reactions." on public.comment_reactions;
 create policy "Users can delete their own comment reactions." on public.comment_reactions
   for delete using (auth.uid() = user_id);
+
+-- ==============================================================================
+-- 13. Lookup Indexes for Foreign Keys and Feed Queries
+-- ==============================================================================
+
+create index if not exists idx_skills_category_id
+  on public.skills (category_id);
+
+create index if not exists idx_experiences_type
+  on public.experiences (type);
+
+create index if not exists idx_blog_posts_status_published_at
+  on public.blog_posts (status, published_at desc);
+
+create index if not exists idx_blog_posts_author_id
+  on public.blog_posts (author_id);
+
+create index if not exists idx_comments_post_id
+  on public.comments (post_id);
+
+create index if not exists idx_comments_story_id
+  on public.comments (story_id);
+
+create index if not exists idx_post_likes_post_id
+  on public.post_likes (post_id);
+
+create index if not exists idx_post_likes_user_id
+  on public.post_likes (user_id);
+
+create index if not exists idx_comment_reactions_comment_id
+  on public.comment_reactions (comment_id);
+
+create index if not exists idx_comment_reactions_user_id
+  on public.comment_reactions (user_id);
 
 

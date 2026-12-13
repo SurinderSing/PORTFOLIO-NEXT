@@ -13,6 +13,8 @@ import CommentsSection from '@/components/website/pages/blog/comments-section';
 import LikeButton from '@/components/website/pages/blog/like-button';
 import { FadeIn, FadeInItem } from '@/components/animations/fade-in';
 import ArticleHeaderActions from '@/components/website/pages/blog/article-header-actions';
+import { SITE_URL } from '@/configs/website';
+import { getDisplayableImageUrl } from '@/utils/image-providers';
 import { ArrowLeft, Tag, Clock3, AlertCircle } from 'lucide-react';
 
 interface BlogPostPageProps {
@@ -93,6 +95,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       post.author.username ||
       'Surinder Singh'
     : 'Surinder Singh';
+
+  // Skip the cover when the stored link is not a trusted image URL
+  const coverImageUrl = getDisplayableImageUrl(post.cover_image_url);
 
   return (
     <article className="w-full font-mono py-2 max-w-5xl mx-auto">
@@ -206,11 +211,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </FadeInItem>
 
         {/* Cover Image */}
-        {post.cover_image_url && (
+        {coverImageUrl && (
           <FadeInItem>
             <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-tertiary-2 shadow-xs">
               <Image
-                src={post.cover_image_url}
+                src={coverImageUrl}
                 alt={post.title}
                 fill
                 priority
@@ -273,19 +278,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     '@type': 'ListItem',
                     position: 1,
                     name: 'Home',
-                    item: 'https://surinder-singh-portfolio.vercel.app',
+                    item: SITE_URL,
                   },
                   {
                     '@type': 'ListItem',
                     position: 2,
                     name: 'Blog',
-                    item: 'https://surinder-singh-portfolio.vercel.app/blog',
+                    item: `${SITE_URL}/blog`,
                   },
                   {
                     '@type': 'ListItem',
                     position: 3,
                     name: post.title,
-                    item: `https://surinder-singh-portfolio.vercel.app/blog/${post.slug}`,
+                    item: `${SITE_URL}/blog/${post.slug}`,
                   },
                 ],
               },
@@ -293,25 +298,25 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 '@type': 'BlogPosting',
                 mainEntityOfPage: {
                   '@type': 'WebPage',
-                  '@id': `https://surinder-singh-portfolio.vercel.app/blog/${post.slug}`,
+                  '@id': `${SITE_URL}/blog/${post.slug}`,
                 },
                 headline: post.title,
                 description: post.excerpt || post.title,
                 image: post.cover_image_url
                   ? [post.cover_image_url]
-                  : ['https://surinder-singh-portfolio.vercel.app/favicon.png'],
+                  : [`${SITE_URL}/favicon.png`],
                 datePublished: post.published_at || post.created_at,
                 dateModified:
                   post.updated_at || post.published_at || post.created_at,
                 author: {
                   '@type': 'Person',
                   name: authorName,
-                  url: 'https://surinder-singh-portfolio.vercel.app',
+                  url: SITE_URL,
                 },
                 publisher: {
                   '@type': 'Person',
                   name: 'Surinder Singh',
-                  url: 'https://surinder-singh-portfolio.vercel.app',
+                  url: SITE_URL,
                 },
                 keywords:
                   post.tags?.join(', ') ||

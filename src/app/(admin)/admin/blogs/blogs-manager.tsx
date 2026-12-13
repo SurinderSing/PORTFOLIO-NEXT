@@ -205,6 +205,7 @@ export default function BlogsManager({ initialPosts }: BlogsManagerProps) {
       {/* Form Dialog / Drawer */}
       {(isCreating || editingId) && (
         <BlogForm
+          key={editingId ?? 'new-article'}
           formData={formData}
           setFormData={setFormData}
           isCreating={isCreating}

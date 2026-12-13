@@ -1,6 +1,6 @@
 # PORTFOLIO-NEXT — Developer Portfolio & Admin Control Center
 
-This is a Next.js 14 Web Portfolio and Admin Dashboard for **Surinder Singh**, built with React Server Components, Tailwind CSS, Framer Motion, Redux Toolkit, and Supabase PostgreSQL.
+This is a Next.js 14 Web Portfolio and Admin Dashboard for **Surinder Singh**, built with React Server Components, Tailwind CSS, Framer Motion, and Supabase PostgreSQL.
 
 ---
 
@@ -19,7 +19,7 @@ This repository is configured as a connected **Obsidian Vault** with cross-linke
 - **[[docs/PRD|Product Requirements Document (PRD)]]** — Features, roadmap, and scope.
 - **[[docs/TRD|Technical Requirements Document (TRD)]]** — Architecture, security, and drag-and-drop mechanics.
 - **[[docs/APP_FLOW|Application Flow]]** — Routing hierarchy and middleware sequences.
-- **[[docs/BACKEND_SCHEMA|Backend Schema]]** — 11 Supabase PostgreSQL tables and RLS policies.
+- **[[docs/BACKEND_SCHEMA|Backend Schema]]** — 14 Supabase PostgreSQL tables, RLS policies, and lookup indexes.
 - **[[docs/UI_UX_DESIGN_BRIEF|UI/UX Design Brief]]** — Visual styling, theme tokens, and motion guidelines.
 - **[[AGENTS|AGENTS.md]]** — Operational instructions for AI coding assistants.
 

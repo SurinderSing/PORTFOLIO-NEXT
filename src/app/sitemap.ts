@@ -1,9 +1,9 @@
 import { MetadataRoute } from 'next';
 import { getBlogPosts } from '@/lib/supabase-queries';
+import { SITE_URL } from '@/configs/website';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // WARNING: Update this URL whenever the production deployment domain changes!
-  const baseUrl = 'https://surinder-singh-portfolio.vercel.app';
+  const baseUrl = SITE_URL;
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

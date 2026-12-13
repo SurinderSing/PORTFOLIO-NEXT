@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
+import { useEntranceOffset } from '@/hooks/use-entrance-offset';
 
 /**
  * Module-level hydration flag shared with FadeIn.
@@ -29,7 +30,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   staggerChildren = 0.06,
   once = true,
 }) => {
-  const shouldReduceMotion = useReducedMotion();
+  const hiddenOffset = useEntranceOffset(yOffset);
   const isInitialLoad = useRef(!hasHydrated);
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   const containerVariants: Variants = {
     hidden: {
       opacity: 0,
-      y: shouldReduceMotion ? 0 : yOffset,
+      y: hiddenOffset,
     },
     visible: {
       opacity: 1,
@@ -80,12 +81,12 @@ export const ScrollRevealItem: React.FC<ScrollRevealItemProps> = ({
   yOffset = 30,
   duration = 0.4,
 }) => {
-  const shouldReduceMotion = useReducedMotion();
+  const hiddenOffset = useEntranceOffset(yOffset);
 
   const itemVariants: Variants = {
     hidden: {
       opacity: 0,
-      y: shouldReduceMotion ? 0 : yOffset,
+      y: hiddenOffset,
     },
     visible: {
       opacity: 1,

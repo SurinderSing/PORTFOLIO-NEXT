@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getDisplayableImageUrl } from '@/utils/image-providers';
 import { BlogPost, PostStatus } from '@/types/database';
 import { Edit2, Trash2, ExternalLink, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -43,6 +44,7 @@ export default function BlogsTable({
         </thead>
         <tbody className="divide-y divide-border/60">
           {posts.map((post) => {
+            const coverImageUrl = getDisplayableImageUrl(post.cover_image_url);
             const formattedDate = post.published_at
               ? new Date(post.published_at).toLocaleDateString('en-US', {
                   month: 'short',
@@ -59,10 +61,10 @@ export default function BlogsTable({
                 {/* Article Info */}
                 <td className="px-4 py-3.5 max-w-sm">
                   <div className="flex items-center gap-3">
-                    {post.cover_image_url ? (
+                    {coverImageUrl ? (
                       <div className="relative h-10 w-16 shrink-0 rounded overflow-hidden border border-border bg-background">
                         <Image
-                          src={post.cover_image_url}
+                          src={coverImageUrl}
                           alt={post.title}
                           fill
                           className="object-cover"

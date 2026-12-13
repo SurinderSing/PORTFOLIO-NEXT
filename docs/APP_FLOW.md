@@ -10,7 +10,9 @@ The application utilizes Next.js 14 App Router organized into separated route gr
 src/app/
 ├── (website)/               # Publicly viewable portfolio pages (SSR / Static Prerendered)
 │   ├── blog/                # Engineering articles feed with search & tags
-│   │   └── [slug]/          # Single article reading view with interactive comments
+│   │   ├── [slug]/          # Single article reading view with interactive comments
+│   │   ├── new/             # Authenticated article authoring (members + admins)
+│   │   └── edit/[slug]/     # Author/admin article editing
 │   ├── contact/             # Terminal contact form + System Status & Network Nodes
 │   ├── resume/              # Profile summary, categorized skills matrix & timelines
 │   ├── work/                # Systems & Architecture project showcase cards
@@ -40,10 +42,13 @@ src/app/
 │   ├── auth/
 │   │   ├── confirm/         # Supabase OTP token verification callback
 │   │   └── sign-out/        # Supabase sign out route
-│   ├── preview-check/       # Iframe embedding header validation endpoint
+│   ├── blog/
+│   │   ├── like/            # Post like counts & toggles
+│   │   └── reaction/        # Comment upvote/downvote toggles
+│   ├── preview-check/       # Iframe embedding header validation (public hosts only)
 │   └── route.ts             # Health check HEAD test endpoint
 │
-├── provider.tsx             # Redux Store wrapper provider
+├── provider.tsx             # App providers (shared auth context)
 ├── sitemap.ts               # Canonical XML sitemap compiler script
 └── robots.ts                # Search scraper crawler instructions index
 ```
@@ -71,13 +76,21 @@ sequenceDiagram
         alt role == 'ADMIN'
             MW->>Admin: Allow Request
         else role != 'ADMIN'
-            MW->>Home: Redirect to / (Forbidden)
+            MW->>MW: /admin layout renders 403 Access Denied screen
         end
     end
 
+    User->>MW: Requests /dashboard/*
+    MW->>Admin: Redirect /dashboard/* -> /admin/* (legacy alias)
+
     User->>MW: Requests /sign-in or /sign-up
     alt Authenticated
-        MW->>Home: Redirect to /
+        MW->>MW: Honour ?redirect= first
+        alt no redirect param and role == 'ADMIN'
+            MW->>Admin: Redirect to /admin
+        else no redirect param and role != 'ADMIN'
+            MW->>MW: Redirect to /blog
+        end
     else Unauthenticated
         MW->>Signin: Forward Request
     end

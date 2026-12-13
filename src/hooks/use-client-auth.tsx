@@ -7,9 +7,9 @@ import React, {
   useEffect,
   useMemo,
 } from 'react';
-import { createClient } from '@/utils/supabase/client';
-import { Profile } from '@/types/database';
 import { User } from '@supabase/supabase-js';
+import { Profile } from '@/types/database';
+import { authApi } from '@/services/authApi';
 
 export interface ClientAuthState {
   user: User | null;
@@ -27,10 +27,6 @@ const AuthContext = createContext<ClientAuthState>({
   signOut: async () => {},
 });
 
-// Singleton memory cache to deduplicate simultaneous requests
-let cachedProfile: { userId: string; profile: Profile | null } | null = null;
-let profileFetchPromise: Promise<Profile | null> | null = null;
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -39,66 +35,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const supabase = createClient();
+    let isMounted = true;
 
-    const loadProfile = async (
-      currentUser: User | null
-    ): Promise<Profile | null> => {
-      if (!currentUser) {
-        cachedProfile = null;
-        return null;
-      }
-
-      if (cachedProfile && cachedProfile.userId === currentUser.id) {
-        return cachedProfile.profile;
-      }
-
-      if (profileFetchPromise) {
-        return profileFetchPromise;
-      }
-
-      profileFetchPromise = (async () => {
-        try {
-          const { data } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', currentUser.id)
-            .single();
-
-          const loaded = (data as Profile) || null;
-          cachedProfile = { userId: currentUser.id, profile: loaded };
-          return loaded;
-        } catch (err) {
-          // eslint-disable-next-line no-console
-          console.error('AuthProvider profile fetch error:', err);
-          return null;
-        } finally {
-          profileFetchPromise = null;
-        }
-      })();
-
-      return profileFetchPromise;
-    };
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        const currentUser = session?.user ?? null;
-        setUser(currentUser);
-        const profileData = await loadProfile(currentUser);
-        setProfile(profileData);
-        setLoading(false);
-      }
-    );
+    // Single shared listener; profile fetching is deduplicated inside authApi.
+    const unsubscribe = authApi.onAuthStateChange(async (currentUser) => {
+      setUser(currentUser);
+      const profileData = await authApi.getProfile(currentUser);
+      if (!isMounted) return;
+      setProfile(profileData);
+      setLoading(false);
+    });
 
     return () => {
-      authListener.subscription.unsubscribe();
+      isMounted = false;
+      unsubscribe();
     };
   }, []);
 
   const signOut = async () => {
-    const supabase = createClient();
-    cachedProfile = null;
-    await supabase.auth.signOut();
+    authApi.clearProfileCache();
+    await authApi.signOut();
     setUser(null);
     setProfile(null);
     window.location.reload();

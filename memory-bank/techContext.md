@@ -5,7 +5,7 @@
 The application runs on the following dependencies (from `package.json`):
 - **Core:** `next: 14.2.3`, `react: ^18`, `react-dom: ^18`
 - **Database & Auth:** `@supabase/supabase-js: ^2.111.0`, `@supabase/ssr: ^0.12.4`
-- **State Management:** `@reduxjs/toolkit: ^2.8.2`, `react-redux: ^9.2.0`
+- **State Management:** React Context (`AuthProvider` in `src/hooks/use-client-auth.tsx`) backed by `src/services/authApi.ts`; Redux/RTK-Query removed.
 - **Animations:** `framer-motion: ^12.35.0`
 - **Validation/Forms:** `zod: ^3.25.67`, `react-hook-form: ^7.58.1`, `@hookform/resolvers: ^5.1.1`
 - **Email/Contact:** `@formspree/react: ^3.0.0`
@@ -26,8 +26,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="your-anon-public-key"
 # (Optional) Service role key for administrative tasks
 SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
 
-# Base Application Host (e.g. localhost during dev or Vercel domain)
+# Base Application Host (e.g. localhost during dev)
 NEXT_PUBLIC_BASE_URL="http://localhost:3000"
+
+# Canonical production origin (single source: src/configs/website)
+NEXT_PUBLIC_SITE_URL="https://surinder-singh-portfolio.vercel.app"
 
 # Formspree Form ID for contact form submissions
 NEXT_PUBLIC_FORMSPREE_FORM_ID="xrgwgbye"

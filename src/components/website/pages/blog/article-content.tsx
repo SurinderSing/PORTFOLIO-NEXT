@@ -357,58 +357,186 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
   );
 };
 
+/**
+ * Inline tags the rich-text editor is able to emit. Anything else in the
+ * source content is treated as plain text and escaped before rendering.
+ */
+const ALLOWED_INLINE_TAGS: Record<string, { open: string; close: string }> = {
+  u: {
+    open: '<u class="underline underline-offset-4 decoration-primary/80">',
+    close: '</u>',
+  },
+  ins: {
+    open: '<u class="underline underline-offset-4 decoration-primary/80">',
+    close: '</u>',
+  },
+  del: { open: '<del class="opacity-70 line-through">', close: '</del>' },
+  s: { open: '<del class="opacity-70 line-through">', close: '</del>' },
+  strike: { open: '<del class="opacity-70 line-through">', close: '</del>' },
+  strong: {
+    open: '<strong class="text-foreground font-semibold">',
+    close: '</strong>',
+  },
+  b: {
+    open: '<strong class="text-foreground font-semibold">',
+    close: '</strong>',
+  },
+  em: { open: '<em>', close: '</em>' },
+  i: { open: '<em>', close: '</em>' },
+};
+
+/** Editor tags that render as the same element (b/strong, s/strike/del...). */
+const TAG_ALIASES: Record<string, string> = {
+  u: 'u',
+  ins: 'u',
+  del: 'del',
+  s: 'del',
+  strike: 'del',
+  strong: 'strong',
+  b: 'strong',
+  em: 'em',
+  i: 'em',
+};
+
+/** Escapes HTML so article content can never inject markup or scripts. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** Only http(s), root-relative, hash and mailto URLs are rendered as links. */
+function sanitizeUrl(rawUrl: string): string | null {
+  // Control characters can hide a scheme from naive checks ("java\tscript:").
+  const hasControlCharacter = Array.from(rawUrl).some((char) => {
+    const code = char.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+  if (hasControlCharacter) return null;
+
+  const url = rawUrl.trim();
+  if (!url) return null;
+  // Attribute-breaking characters must never reach href/src, even escaped.
+  if (/["'<>]/.test(url)) return null;
+  // Escaped equivalents decode back into quotes inside the attribute value.
+  if (/&(quot|apos|lt|gt|#3[49]|#x2[27]|#x3[ce]);/i.test(url)) return null;
+
+  if (/^https?:\/\/[^\s]+$/i.test(url)) return url;
+  // A single leading slash is a local path; "//host" is protocol-relative.
+  if (/^\/(?!\/)[^\s]*$/.test(url)) return url;
+  if (/^#[^\s]*$/.test(url)) return url;
+  if (/^mailto:[^\s]+$/i.test(url)) return url;
+
+  return null;
+}
+
+/**
+ * Replaces allow-listed editor tags with placeholder tokens, keeping the tags
+ * balanced: stray closing tags are dropped and unclosed tags are closed again.
+ * Guarantees the markup reaching the DOM can never leak or break out of a block.
+ */
+function tokenizeAllowedTags(
+  text: string,
+  token: (html: string) => string
+): string {
+  const openTags: string[] = [];
+
+  // Attributes on the tag are ignored, so `<u style="...">` from older rows
+  // still renders as underlined text instead of showing raw markup.
+  const replaced = text.replace(
+    /<\s*(\/?)\s*(u|ins|del|s|strike|strong|b|em|i)\b[^>]*>/gi,
+    (_match, closing: string, name: string) => {
+      const normalized = TAG_ALIASES[name.toLowerCase()];
+      const tag = ALLOWED_INLINE_TAGS[normalized];
+      if (!tag) return '';
+
+      if (!closing) {
+        openTags.push(normalized);
+        return token(tag.open);
+      }
+
+      // Drop closing tags that do not match the innermost open tag.
+      if (openTags[openTags.length - 1] !== normalized) return '';
+      openTags.pop();
+      return token(tag.close);
+    }
+  );
+
+  // Auto-close whatever the editor left open so the output stays balanced.
+  return [...openTags]
+    .reverse()
+    .reduce(
+      (html, name) => html + token(ALLOWED_INLINE_TAGS[name].close),
+      replaced
+    );
+}
+
 function formatInlineMarkdown(text: string): string {
-  return (
-    text
-      // Normalize unescaped entities if present
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      // Bold + Italic
-      .replace(
-        /\*\*\*(.*?)\*\*\*/g,
-        '<strong class="text-foreground font-semibold"><em>$1</em></strong>'
-      )
-      // Bold
-      .replace(
-        /\*\*(.*?)\*\*/g,
-        '<strong class="text-foreground font-semibold">$1</strong>'
-      )
-      .replace(
-        /__(.*?)__/g,
-        '<strong class="text-foreground font-semibold">$1</strong>'
-      )
-      // Strikethrough
-      .replace(/~~(.*?)~~/g, '<del class="opacity-70 line-through">$1</del>')
-      .replace(
-        /<strike>(.*?)<\/strike>/gi,
-        '<del class="opacity-70 line-through">$1</del>'
-      )
-      .replace(
-        /<s>(.*?)<\/s>/gi,
-        '<del class="opacity-70 line-through">$1</del>'
-      )
-      // Underline
-      .replace(
-        /<u>(.*?)<\/u>/gi,
-        '<u class="underline underline-offset-4 decoration-primary/80">$1</u>'
-      )
-      // Inline code
-      .replace(
-        /`([^`]+)`/g,
-        '<code class="px-1.5 py-0.5 rounded bg-tertiary-2 border border-border/50 text-primary font-mono text-xs">$1</code>'
-      )
-      // Images
-      .replace(
-        /!\[([^\]]*)\]\(([^)]+)\)/g,
-        '<img src="$2" alt="$1" class="rounded-xl border border-border my-4 shadow-sm max-w-full" />'
-      )
-      // Links
-      .replace(
-        /\[([^\]]+)\]\(([^)]+)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2 hover:opacity-80">$1</a>'
-      )
+  if (!text) return '';
+
+  // 1. Swap editor-generated allow-listed tags for placeholders.
+  const placeholders: string[] = [];
+  const token = (html: string) => {
+    placeholders.push(html);
+    // Private-use characters act as sentinels and never appear in content.
+    return `\uE000${placeholders.length - 1}\uE001`;
+  };
+
+  const withLineBreaks = text.replace(/<br\s*\/?>/gi, () => token('<br />'));
+  const withPlaceholders = tokenizeAllowedTags(withLineBreaks, token);
+
+  // 2. Escape every remaining character so raw HTML/script content is inert.
+  const escaped = escapeHtml(withPlaceholders);
+
+  // 3. Apply markdown formatting, which only emits our own safe markup.
+  const formatted = escaped
+    // Bold + Italic
+    .replace(
+      /\*\*\*(.*?)\*\*\*/g,
+      '<strong class="text-foreground font-semibold"><em>$1</em></strong>'
+    )
+    // Bold
+    .replace(
+      /\*\*(.*?)\*\*/g,
+      '<strong class="text-foreground font-semibold">$1</strong>'
+    )
+    .replace(
+      /__(.*?)__/g,
+      '<strong class="text-foreground font-semibold">$1</strong>'
+    )
+    // Strikethrough
+    .replace(/~~(.*?)~~/g, '<del class="opacity-70 line-through">$1</del>')
+    // Inline code
+    .replace(
+      /`([^`]+)`/g,
+      '<code class="px-1.5 py-0.5 rounded bg-tertiary-2 border border-border/50 text-primary font-mono text-xs">$1</code>'
+    )
+    // Images
+    .replace(
+      /!\[([^\]]*)\]\(([^)\s]+)\)/g,
+      (match, alt: string, url: string) => {
+        const safeUrl = sanitizeUrl(url);
+        if (!safeUrl) return match;
+        return `<img src="${safeUrl}" alt="${alt}" class="rounded-xl border border-border my-4 shadow-sm max-w-full" />`;
+      }
+    )
+    // Links
+    .replace(
+      /\[([^\]]+)\]\(([^)\s]+)\)/g,
+      (match, label: string, url: string) => {
+        const safeUrl = sanitizeUrl(url);
+        if (!safeUrl) return match;
+        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2 hover:opacity-80">${label}</a>`;
+      }
+    );
+
+  // 4. Restore the allow-listed tags.
+  return formatted.replace(
+    /\uE000(\d+)\uE001/g,
+    (_match, index: string) => placeholders[Number(index)] ?? ''
   );
 }
 

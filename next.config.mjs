@@ -8,11 +8,11 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'instagram.fdel52-1.fna.fbcdn.net',
+        hostname: 'plus.unsplash.com',
       },
       {
         protocol: 'https',
-        hostname: 'irqstahzdalcbusyubbo.supabase.co',
+        hostname: 'instagram.fdel52-1.fna.fbcdn.net',
       },
       {
         protocol: 'https',

@@ -14,11 +14,26 @@ import {
   BlogPost,
   Comment,
 } from '@/types/database';
+import { validateImageUrl } from '@/utils/image-providers';
 
 export interface ActionResult {
   success: boolean;
   message?: string;
   error?: string;
+}
+
+// Helper to reject an invalid cover image link (checked on the server too)
+function rejectInvalidCoverImage(url?: string | null): string | null {
+  if (!url?.trim()) return null;
+  const result = validateImageUrl(url);
+  return result.valid ? null : result.error || 'Invalid cover image URL.';
+}
+
+// Helper to trim a cover image link; keeps `undefined` so partial updates skip it
+function cleanCoverImageUrl(url?: string | null): string | null | undefined {
+  if (url === undefined) return undefined;
+  const trimmed = url?.trim();
+  return trimmed ? trimmed : null;
 }
 
 // Helper to verify admin permissions
@@ -607,13 +622,16 @@ export async function createBlogPostAction(
       .replace(/(^-|-$)/g, '') ||
     `post-${Date.now()}`;
 
+  const coverImageError = rejectInvalidCoverImage(data.cover_image_url);
+  if (coverImageError) return { success: false, error: coverImageError };
+
   const payload = {
     author_id: user?.id,
     title: data.title || 'Untitled Post',
     slug,
     content: data.content || '',
     excerpt: data.excerpt || null,
-    cover_image_url: data.cover_image_url || null,
+    cover_image_url: cleanCoverImageUrl(data.cover_image_url) ?? null,
     tags: data.tags || [],
     status: data.status || 'DRAFT',
     published_at:
@@ -660,10 +678,18 @@ export async function updateBlogPostAction(
     .eq('id', id)
     .single();
 
+  const coverImageError = rejectInvalidCoverImage(data.cover_image_url);
+  if (coverImageError) return { success: false, error: coverImageError };
+
   const payload: any = {
     ...data,
     updated_at: new Date().toISOString(),
   };
+
+  const cleanCoverImage = cleanCoverImageUrl(data.cover_image_url);
+  if (cleanCoverImage !== undefined) {
+    payload.cover_image_url = cleanCoverImage;
+  }
 
   if (data.status === 'PUBLISHED' && !data.published_at) {
     payload.published_at = new Date().toISOString();
@@ -888,13 +914,16 @@ export async function createUserBlogPostAction(
     effectiveStatus = 'PENDING_REVIEW';
   }
 
+  const coverImageError = rejectInvalidCoverImage(data.cover_image_url);
+  if (coverImageError) return { success: false, error: coverImageError };
+
   const payload = {
     author_id: auth.userId,
     title: data.title || 'Untitled Post',
     slug,
     content: data.content || '',
     excerpt: data.excerpt || null,
-    cover_image_url: data.cover_image_url || null,
+    cover_image_url: cleanCoverImageUrl(data.cover_image_url) ?? null,
     tags: data.tags || [],
     status: effectiveStatus,
     published_at:
@@ -983,10 +1012,18 @@ export async function updateUserBlogPostAction(
     effectiveStatus = 'PENDING_REVIEW';
   }
 
+  const coverImageError = rejectInvalidCoverImage(data.cover_image_url);
+  if (coverImageError) return { success: false, error: coverImageError };
+
   const payload: Record<string, unknown> = {
     ...data,
     updated_at: new Date().toISOString(),
   };
+
+  const cleanCoverImage = cleanCoverImageUrl(data.cover_image_url);
+  if (cleanCoverImage !== undefined) {
+    payload.cover_image_url = cleanCoverImage;
+  }
 
   if (effectiveStatus) {
     payload.status = effectiveStatus;
