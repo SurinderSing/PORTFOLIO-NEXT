@@ -366,6 +366,10 @@ const ALLOWED_INLINE_TAGS: Record<string, { open: string; close: string }> = {
     open: '<u class="underline underline-offset-4 decoration-primary/80">',
     close: '</u>',
   },
+  ins: {
+    open: '<u class="underline underline-offset-4 decoration-primary/80">',
+    close: '</u>',
+  },
   del: { open: '<del class="opacity-70 line-through">', close: '</del>' },
   s: { open: '<del class="opacity-70 line-through">', close: '</del>' },
   strike: { open: '<del class="opacity-70 line-through">', close: '</del>' },
@@ -384,6 +388,7 @@ const ALLOWED_INLINE_TAGS: Record<string, { open: string; close: string }> = {
 /** Editor tags that render as the same element (b/strong, s/strike/del...). */
 const TAG_ALIASES: Record<string, string> = {
   u: 'u',
+  ins: 'u',
   del: 'del',
   s: 'del',
   strike: 'del',
@@ -439,8 +444,10 @@ function tokenizeAllowedTags(
 ): string {
   const openTags: string[] = [];
 
+  // Attributes on the tag are ignored, so `<u style="...">` from older rows
+  // still renders as underlined text instead of showing raw markup.
   const replaced = text.replace(
-    /<\s*(\/?)\s*(u|del|s|strike|strong|b|em|i)\s*>/gi,
+    /<\s*(\/?)\s*(u|ins|del|s|strike|strong|b|em|i)\b[^>]*>/gi,
     (_match, closing: string, name: string) => {
       const normalized = TAG_ALIASES[name.toLowerCase()];
       const tag = ALLOWED_INLINE_TAGS[normalized];

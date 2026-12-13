@@ -205,10 +205,13 @@ function markdownToHtml(markdown: string): string {
   return htmlBlocks.length > 0 ? htmlBlocks.join('\n') : '<p><br></p>';
 }
 
+/** Inline tags the article renderer understands, stored without attributes */
+const INLINE_TAGS = 'u|ins|strong|b|em|i|del|s|strike|code';
+
 /**
  * Idempotent, lossless HTML to Markdown converter
  */
-function htmlToMarkdown(html: string): string {
+export function htmlToMarkdown(html: string): string {
   if (!html || !html.trim()) return '';
 
   // Clean empty wrapper artifacts
@@ -238,6 +241,13 @@ function htmlToMarkdown(html: string): string {
 
   // Strip all span tags completely
   cleanHtml = cleanHtml.replace(/<\/?span[^>]*>/gi, '');
+
+  // Browsers and pasted text add style/class attributes to inline tags.
+  // Keep the tag, drop the attributes, so saved markdown stays clean.
+  cleanHtml = cleanHtml
+    .replace(/<ins\b[^>]*>/gi, '<u>')
+    .replace(/<\/ins\s*>/gi, '</u>')
+    .replace(/<(u|strong|b|em|i|del|s|strike|code)\b[^>]*>/gi, '<$1>');
 
   // Parse HTML elements into clean Markdown blocks
   const result = cleanHtml
@@ -318,8 +328,8 @@ function htmlToMarkdown(html: string): string {
     .replace(/<div[^>]*>([\s\S]*?)<\/div>/gi, '$1\n\n')
     // Horizontal Rule
     .replace(/<hr\s*\/?>/gi, '\n---\n\n')
-    // Clean any residual HTML tags except u
-    .replace(/<(?!\/?u)[^>]+>/g, '')
+    // Clean any residual HTML tags except the inline tags stored in markdown
+    .replace(new RegExp(`<(?!\\/?(?:${INLINE_TAGS})\\b)[^>]+>`, 'gi'), '')
     // Normalize excessive newlines to double newlines
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -576,6 +586,18 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       isUpdatingRef.current = false;
     }, 50);
   }, [onChange, updateActiveFormats]);
+
+  // Paste as plain text: pasted HTML carries style attributes that break output
+  const handlePaste = useCallback(
+    (e: React.ClipboardEvent<HTMLDivElement>) => {
+      const text = e.clipboardData.getData('text/plain');
+      if (!text) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, text);
+      handleInput();
+    },
+    [handleInput]
+  );
 
   // Execute formatting commands directly on text selection
   const executeCommand = useCallback(
@@ -1053,6 +1075,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           ref={editorRef}
           contentEditable
           onInput={handleInput}
+          onPaste={handlePaste}
           onKeyUp={updateActiveFormats}
           onMouseUp={updateActiveFormats}
           onFocus={updateActiveFormats}
