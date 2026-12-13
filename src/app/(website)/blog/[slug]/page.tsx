@@ -14,6 +14,7 @@ import LikeButton from '@/components/website/pages/blog/like-button';
 import { FadeIn, FadeInItem } from '@/components/animations/fade-in';
 import ArticleHeaderActions from '@/components/website/pages/blog/article-header-actions';
 import { SITE_URL } from '@/configs/website';
+import { getDisplayableImageUrl } from '@/utils/image-providers';
 import { ArrowLeft, Tag, Clock3, AlertCircle } from 'lucide-react';
 
 interface BlogPostPageProps {
@@ -94,6 +95,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       post.author.username ||
       'Surinder Singh'
     : 'Surinder Singh';
+
+  // Skip the cover when the stored link is not a trusted image URL
+  const coverImageUrl = getDisplayableImageUrl(post.cover_image_url);
 
   return (
     <article className="w-full font-mono py-2 max-w-5xl mx-auto">
@@ -207,11 +211,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </FadeInItem>
 
         {/* Cover Image */}
-        {post.cover_image_url && (
+        {coverImageUrl && (
           <FadeInItem>
             <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-tertiary-2 shadow-xs">
               <Image
-                src={post.cover_image_url}
+                src={coverImageUrl}
                 alt={post.title}
                 fill
                 priority

@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { ScrollRevealItem } from '@/components/animations/scroll-reveal';
+import { getDisplayableImageUrl } from '@/utils/image-providers';
 
 interface BlogCardProps {
   post: BlogPost;
@@ -35,6 +36,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
 }) => {
   const isAuthor = Boolean(currentUserId && currentUserId === post.author_id);
   const canManage = isAdmin || isAuthor;
+  const coverImageUrl = getDisplayableImageUrl(post.cover_image_url);
 
   const readingTime = Math.max(
     1,
@@ -117,10 +119,10 @@ export const BlogCard: React.FC<BlogCardProps> = ({
             className="relative flex flex-col lg:flex-row overflow-hidden rounded-xl border border-border/70 bg-card hover:border-primary/50 transition-all duration-300 hover:shadow-lg shadow-xs"
           >
             {/* Cover Image Frame */}
-            {post.cover_image_url ? (
+            {coverImageUrl ? (
               <div className="relative aspect-[16/9] lg:aspect-auto lg:w-1/2 min-h-[240px] overflow-hidden bg-tertiary-2">
                 <Image
-                  src={post.cover_image_url}
+                  src={coverImageUrl}
                   alt={post.title}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -218,10 +220,10 @@ export const BlogCard: React.FC<BlogCardProps> = ({
           className="flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card hover:border-primary/50 transition-all duration-300 hover:shadow-md shadow-xs font-mono"
         >
           {/* Card Cover Image */}
-          {post.cover_image_url ? (
+          {coverImageUrl ? (
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-tertiary-2 border-b border-border/50">
               <Image
-                src={post.cover_image_url}
+                src={coverImageUrl}
                 alt={post.title}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

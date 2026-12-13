@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { PostStatus } from '@/types/database';
 import { Eye, Edit3, Sparkles, Loader2 } from 'lucide-react';
 import ArticleContent from '@/components/website/pages/blog/article-content';
+import CoverImageField from '@/components/website/pages/blog/cover-image-field';
+import { useCoverImage } from '@/hooks/use-cover-image';
 
 export interface BlogFormData {
   title: string;
@@ -36,6 +38,10 @@ export default function BlogForm({
 }: BlogFormProps) {
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
 
+  const coverImage = useCoverImage(formData.cover_image_url, (url) =>
+    setFormData((prev) => ({ ...prev, cover_image_url: url }))
+  );
+
   const handleTitleChange = (val: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -50,9 +56,17 @@ export default function BlogForm({
     }));
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    if (!coverImage.validate()) {
+      setActiveTab('edit');
+      return;
+    }
+    onSubmit(e);
+  };
+
   return (
     <form
-      onSubmit={onSubmit}
+      onSubmit={handleSubmit}
       className="p-5 rounded-xl border border-primary/30 bg-card/90 space-y-5 font-mono shadow-md"
     >
       <div className="flex items-center justify-between border-b border-border pb-3">
@@ -128,23 +142,14 @@ export default function BlogForm({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Cover Image URL */}
-            <div className="space-y-1.5 md:col-span-2">
-              <label className="text-xs font-bold text-muted-foreground">
-                Cover Image URL
-              </label>
-              <input
-                type="url"
-                value={formData.cover_image_url}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    cover_image_url: e.target.value,
-                  }))
-                }
-                placeholder="https://images.unsplash.com/photo-..."
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </div>
+            <CoverImageField
+              className="md:col-span-2"
+              size="sm"
+              value={formData.cover_image_url}
+              error={coverImage.error}
+              onChange={coverImage.handleChange}
+              onBlur={coverImage.handleBlur}
+            />
 
             {/* Status */}
             <div className="space-y-1.5">
@@ -258,7 +263,7 @@ export default function BlogForm({
         </button>
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !!coverImage.error}
           className="rounded-lg bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 active:opacity-80 transition-all duration-150 disabled:opacity-50 shadow-xs flex items-center justify-center gap-2 shrink-0 min-h-[38px] select-none transform-gpu"
         >
           {loading && <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />}
