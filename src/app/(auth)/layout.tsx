@@ -15,6 +15,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'Portfolio Admin | Authentication',
   description: 'Secure admin authentication for portfolio management',
+  icons: {
+    icon: '/favicon.png',
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
   robots: {
     index: false,
     follow: false,

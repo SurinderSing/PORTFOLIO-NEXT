@@ -2,11 +2,24 @@
 
 ## Active Focus
 
-The current focus is **Phase 28: Security Hardening, Accessibility, DRY Configuration & Dead-Code Cleanup (Completed)**.
+The current focus is **Phase 29: Full Browser Test and Hydration Fix (Completed)**.
 
 ---
 
 ## Recently Completed
+
+1. **Phase 29: Full Browser Test and Hydration Fix (2026-12-13):**
+
+   - **Hydration warning fixed (`src/hooks/use-entrance-offset.ts`):** New shared hook `useSafeReducedMotion` returns the user motion choice only after mount. The server and the first client render both get `false`, so inline styles match. `useEntranceOffset` builds on it. Used by `fade-in.tsx`, `scroll-reveal.tsx`, and `animated-divider.tsx` (all three ran `useReducedMotion` during render before). The warning "Prop style did not match: server opacity:0;transform:translateY(30px) vs client transform:none" no longer shows.
+   - **Auth favicon 404 fixed (`src/app/(auth)/layout.tsx`):** Added the `/favicon.png` icon metadata. The auth layout sets its own metadata and had no icon, so the browser requested `/favicon.ico` and got a 404 in the console.
+   - **Test method:** Headless Chrome on the dev server (desktop 1440px and mobile 390px). Every page was loaded and scrolled to the bottom. Computed styles, image loads, overflow, and console errors were checked on each page. Interactions were clicked: theme menu (light and dark), mobile menu, blog search, tag filter, pagination next page, card link, nav link, and contact form validation.
+   - **Result:** 16 desktop URLs with 0 problems, 6 mobile URLs with 0 problems, 12 of 13 interaction checks pass. One interaction "fail" is a test artifact: the contact fields use the browser's own `required` check, which blocks the submit before any message shows (see below).
+   - **Known test notes:**
+     - `/blog/new` and `/blog/edit/[slug]` answer 200 to a plain request without login. The page shell loads but the editor needs a signed-in session, so the real form was not verified in this test.
+     - `/resume.pdf` answers 404. The resume buttons link to the Supabase file `/storage/v1/object/public/media/resume/resume.pdf`, which returns 200. The local copy is at `/resume/Surinder_Singh_Resume.pdf`. The `/assets/Surinder-Singh-Resume.pdf` fallback strings in `hero-section.tsx`, `resume/page.tsx`, and `supabase-queries.ts` point to a file that does not exist; they only matter if the database has no resume URL.
+     - One dev-server-only warning remains: "You have Reduced Motion enabled on your device" from the motion library. It appears only in development.
+     - Two dev servers on the same `.next` folder give wrong 404 pages. Run only one server at a time. Do not run `npm run build` while the dev server runs: the build replaces `.next` and the dev server then serves 404 assets until it restarts.
+   - **Verification:** Prettier clean, `npm run lint` 0 warnings, `npx tsc --noEmit` 0 errors, `npm run build` success.
 
 1. **Phase 28: Security Hardening, Accessibility, DRY Configuration & Dead-Code Cleanup:**
 
